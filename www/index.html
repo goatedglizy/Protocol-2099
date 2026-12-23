@@ -177,6 +177,7 @@ label.btn{display:flex;box-sizing:border-box;align-items:center;justify-content:
 #viewer{position:fixed;inset:0;z-index:30;background:rgba(3,4,8,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 #viewer img{max-width:100%;max-height:68%;object-fit:contain}
 .vbar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.saved{color:var(--cyan);font:700 13px var(--display);letter-spacing:.12em;text-transform:uppercase;min-height:1.2em}
 </style>
 <nav class="tabs" aria-label="Sections"><div id="nav"></div></nav>
 
@@ -605,15 +606,15 @@ function vProg(){
 }
 function vMe(){
   var p=S.profile,c=calc();
-  var h='<section class="panel"><h2>Your stats</h2><div class="form">'+
+  var h='<form id="pf" novalidate><section class="panel"><h2>Your stats</h2><div class="form">'+
   '<div class="fld"><label for="p-sex">Sex (for calorie math)</label><select id="p-sex"><option value="m"'+(p.sex==="m"?" selected":"")+'>Male</option><option value="f"'+(p.sex==="f"?" selected":"")+'>Female</option></select></div>'+
   '<div class="fld"><label for="p-age">Age</label><input id="p-age" type="number" inputmode="numeric" min="16" max="90" value="'+p.age+'"></div>'+
-  '<div class="fld"><label for="p-height">Height (inches)</label><input id="p-height" type="number" inputmode="numeric" min="48" max="86" value="'+p.height+'"></div>'+
+  '<div class="fld"><label for="p-ft">Height</label><div class="row" style="gap:8px"><input id="p-ft" type="number" inputmode="numeric" min="4" max="7" aria-label="Feet" placeholder="ft" value="'+Math.floor(p.height/12)+'"><input id="p-in" type="number" inputmode="numeric" min="0" max="11" aria-label="Inches" placeholder="in" value="'+Math.round(p.height%12)+'"></div></div>'+
   '<div class="fld"><label for="p-weight">Weight now (lb)</label><input id="p-weight" type="number" inputmode="decimal" step="0.1" min="80" max="600" value="'+fmt(c.w)+'"></div>'+
   '<div class="fld"><label for="p-goal">Goal weight (lb)</label><input id="p-goal" type="number" inputmode="decimal" step="0.1" min="80" max="600" value="'+fmt(p.goal)+'"></div>'+
   '<div class="fld"><label for="p-target">Target date</label><input id="p-target" type="date" value="'+p.target+'"></div>'+
   '<div class="fld full"><label for="p-act">Daily activity outside workouts</label><select id="p-act"><option value="1.2"'+(p.activity===1.2?" selected":"")+'>Desk job, little movement</option><option value="1.375"'+(p.activity===1.375?" selected":"")+'>Light: some walking</option><option value="1.55"'+(p.activity===1.55?" selected":"")+'>Moderate: on your feet, 4+ workouts a week</option><option value="1.725"'+(p.activity===1.725?" selected":"")+'>Heavy: physical job plus training</option></select></div></div>'+
-  '<div class="err" id="p-err" role="alert">'+esc(flash)+'</div><button class="btn" data-act="saveprofile">Save stats</button></section>';
+  '<div class="err" id="p-err" role="alert"></div><button class="btn" type="submit" data-act="saveprofile">Save stats</button><div class="saved" id="p-ok" role="status">'+esc(flash)+'</div></section></form>';
   h+='<section class="panel blue"><h2>Your daily targets</h2><div class="grid3"><div><div class="mid">'+c.target+'</div><div class="lbl">kcal</div></div><div><div class="mid">'+c.protein+'g</div><div class="lbl">protein</div></div><div><div class="mid">'+fmt(c.pace)+'</div><div class="lbl">lb per week</div></div></div>'+
   '<div class="sub">Estimated burn at rest '+Math.round(c.bmr)+' kcal, with activity '+Math.round(c.tdee)+' kcal. The plan eats below that and never drops under '+(p.sex==="m"?"1,500":"1,200")+' kcal.</div>';
   if(c.tight)h+='<div class="note warn"><b>Tight timeline.</b> Reaching '+fmt(p.goal)+' lb by '+esc(prettyL(p.target))+' needs about '+fmt(c.needPace)+' lb a week. The plan caps at a safer '+fmt(c.pace)+'. Move the date out or lower the goal.</div>';
@@ -635,6 +636,8 @@ function showErr(id,msg){var e=document.getElementById(id);if(e)e.textContent=ms
 document.addEventListener("toggle",function(ev){var t=ev.target;if(t&&t.matches&&t.matches("details.how"))openHow[t.dataset.ex]=t.open;},true);
 document.addEventListener("change",function(ev){var t=ev.target;if(t&&t.id==="ph-in"&&t.files&&t.files[0]){var f=t.files[0];t.value="";addPhoto(f);}});
 document.addEventListener("keydown",function(ev){if(ev.key==="Escape")closeViewer();});
+document.addEventListener("input",function(ev){if(ev.target&&/^p-/.test(ev.target.id||"")){flash="";var o=document.getElementById("p-ok");if(o)o.textContent="";}});
+document.addEventListener("submit",function(ev){ev.preventDefault();});
 document.addEventListener("click",function(ev){
   if(ev.target&&ev.target.id==="viewer"){closeViewer();return;}
   var el=ev.target.closest("[data-act]");if(!el)return;
@@ -681,15 +684,16 @@ document.addEventListener("click",function(ev){
   }
   else if(a==="delw"){S.weights=S.weights.filter(function(e){return e.date!==el.dataset.k;});S.profile.weight=curWeight();queue(true,null);render();}
   else if(a==="saveprofile"){
-    var n={sex:val("p-sex"),age:Number(val("p-age")),height:Number(val("p-height")),weight:Number(val("p-weight")),goal:Number(val("p-goal")),activity:Number(val("p-act")),target:val("p-target")};
+    var n={sex:val("p-sex"),age:Number(val("p-age")),height:Number(val("p-ft"))*12+Number(val("p-in")||0),weight:Number(val("p-weight")),goal:Number(val("p-goal")),activity:Number(val("p-act")),target:val("p-target")};
     if(!(n.age>=16&&n.age<=90)){showErr("p-err","Age must be 16 to 90.");return;}
-    if(!(n.height>=48&&n.height<=86)){showErr("p-err","Height must be 48 to 86 inches.");return;}
+    if(!(Number(val("p-in")||0)>=0&&Number(val("p-in")||0)<=11)){showErr("p-err","Inches must be 0 to 11.");return;}
+    if(!(n.height>=48&&n.height<=86)){showErr("p-err","Height must be between 4 ft 0 in and 7 ft 2 in.");return;}
     if(!(n.weight>=80&&n.weight<=600)||!(n.goal>=80&&n.goal<=600)){showErr("p-err","Weights must be between 80 and 600 lb.");return;}
     if(n.goal>n.weight){showErr("p-err","Goal weight should be at or below your current weight.");return;}
     if(!n.target||diffDays(todayK(),n.target)<14){showErr("p-err","Pick a target date at least two weeks away.");return;}
     S.profile=Object.assign(S.profile,n,{custom:true});
     if(n.weight!==curWeight()||!S.weights.length)setWeight(todayK(),n.weight,0);
-    queue(true,null);flash="";go("hq");
+    queue(true,null);flash="Saved. Your targets are updated.";render();
   }
 });
 
