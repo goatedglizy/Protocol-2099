@@ -1,0 +1,7 @@
+{
+  "appId": "com.protocol2099.app",
+  "appName": "Protocol 2099",
+  "webDir": "www",
+  "backgroundColor": "#06070d",
+  "android": { "allowMixedContent": false }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "protocol-2099",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Protocol 2099: food log, fat-loss workouts, weight and progress photos in a Spider-Verse 2099 style.",
+  "dependencies": {
+    "@capacitor/android": "8.7.1",
+    "@capacitor/cli": "8.7.1",
+    "@capacitor/core": "8.7.1"
+  }
+}
